@@ -1,6 +1,6 @@
 ---
-import { Image } from "emdash/ui";
-import type { MediaValue } from "emdash";
+import HeroLookbook from "../HeroLookbook.astro";
+import type { Homepage } from "../../../.emdash/types";
 
 interface Props {
   title?: string;
@@ -9,7 +9,8 @@ interface Props {
   ctaLabel?: string;
   ctaHref?: string;
   note?: string;
-  image?: MediaValue;
+  image?: Homepage["hero_image"];
+  slides?: Homepage["hero_slides"];
   edit?: Record<string, Record<string, unknown>>;
 }
 
@@ -21,11 +22,15 @@ const {
   ctaHref = "/inquiry",
   note = "Not sure yet? Tell us the occasion and we'll figure it out.",
   image,
+  slides,
   edit = {},
 } = Astro.props;
+// Existing homepages keep their cover until an editor configures the slide list.
+const photos = (slides ?? (image ? [{ caption: "Fresh from our kitchen", image }] : []))
+  .filter((slide) => slide?.image?.id || slide?.image?.src);
 ---
 
-<section class="hero">
+<section class:list={["hero", { "hero-copy-only": !photos.length }]}>
   <!-- Left: content -->
   <div class="hero-left">
     <h1 class="hero-title">
@@ -37,12 +42,7 @@ const {
     <p class="hero-note" {...edit.hero_note}>{note}</p>
   </div>
 
-  <!-- Right: image -->
-  <div class="hero-right" {...edit.hero_image}>
-    {image && (
-      <Image image={image} alt={image?.alt ?? "Fresh baked treats"} class="hero-img" priority />
-    )}
-  </div>
+  {photos.length > 0 && <HeroLookbook photos={photos} fieldEdit={slides == null ? edit.hero_image : edit.hero_slides} />}
 </section>
 
 <style>
@@ -61,6 +61,9 @@ const {
     justify-content: center;
     padding: 5rem 3.5rem 5rem 4rem;
   }
+
+  .hero.hero-copy-only { grid-template-columns: 1fr; }
+  .hero-copy-only .hero-left { border-right: 0; }
 
   .hero-title {
     font-family: var(--font-family-display);
@@ -141,24 +144,6 @@ const {
     color: var(--color-muted);
   }
 
-  /* Right panel */
-  .hero-right {
-    position: relative;
-    overflow: hidden;
-    background: var(--color-cream);
-  }
-
-  /* Image component renders in a child component, so the class it's given
-     lands outside this file's scoped styles — use :global to reach it. */
-  :global(.hero-img) {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
   /* ── Tablet ── */
   @media (max-width: 1023px) {
     .hero {
@@ -198,9 +183,5 @@ const {
       max-width: 100%;
     }
 
-    /* Image panel: fixed height on mobile instead of fill */
-    .hero-right {
-      height: 300px;
-    }
   }
 </style>

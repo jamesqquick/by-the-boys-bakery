@@ -209,6 +209,17 @@
 				{ "slug": "hero_cta_href", "label": "Hero: CTA Link", "type": "string" },
 				{ "slug": "hero_note", "label": "Hero: Note", "type": "string" },
 				{ "slug": "hero_image", "label": "Hero: Image", "type": "image" },
+				{
+					"slug": "hero_slides",
+					"label": "Hero slides",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{ "slug": "caption", "label": "Caption", "type": "string", "required": true },
+							{ "slug": "image", "label": "Photo", "type": "image", "required": true }
+						]
+					}
+				},
 				{ "slug": "metadata_image", "label": "Metadata Image", "type": "image" },
 				{ "slug": "hero_sticker_1", "label": "Hero: Sticker 1", "type": "string" },
 				{ "slug": "hero_sticker_2", "label": "Hero: Sticker 2", "type": "string" },
@@ -681,6 +692,20 @@
 					"hero_cta_label": "Start an order",
 					"hero_cta_href": "/inquiry",
 					"hero_note": "Not sure yet? Tell us the occasion and we'll figure it out.",
+					"hero_slides": [
+						{
+							"caption": "Oatmeal cream pies",
+							"image": { "$media": { "url": "https://bytheboysbakery.com/gallery/IMG_2285.jpg", "alt": "A stack of oatmeal cookies sandwiched with thick cream filling" } }
+						},
+						{
+							"caption": "Rose-swirl cupcakes",
+							"image": { "$media": { "url": "https://bytheboysbakery.com/gallery/IMG_2445.jpg", "alt": "Cupcakes topped with pink and red frosting roses in dark paper wrappers" } }
+						},
+						{
+							"caption": "Peanut butter cookie cake",
+							"image": { "$media": { "url": "https://bytheboysbakery.com/gallery/IMG_2419.jpg", "alt": "A thick cookie cake topped with chopped peanut butter cups and chocolate drizzle" } }
+						}
+					],
 					"hero_sticker_1": "Home Baked with Love",
 					"hero_sticker_2": "Small Batch From Scratch",
 					"ticker_items": [

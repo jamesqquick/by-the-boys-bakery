@@ -252,6 +252,29 @@
           "unique": false
         },
         {
+          "slug": "hero_slides",
+          "label": "Hero slides",
+          "type": "repeater",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "subFields": [
+              {
+                "slug": "caption",
+                "type": "string",
+                "label": "Caption",
+                "required": true
+              },
+              {
+                "slug": "image",
+                "type": "image",
+                "label": "Photo",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
           "slug": "metadata_image",
           "label": "Metadata Image",
           "type": "image",
@@ -732,5 +755,5 @@
       ]
     }
   ],
-  "version": "45db97032e6882b2"
+  "version": "e54a7cccf0a1f779"
 }
