@@ -45,6 +45,12 @@ pnpm install
 pnpm dev
 ```
 
+## Homepage hero slider
+
+In EmDash, open **Homepage → home → Hero slides**. Each row has a **Caption** and a **Photo** from the media library. Order the rows the way you want them displayed, then publish the homepage. One row displays a still photo; clearing the list removes the slider.
+
+New sites get this field from `seed/seed.json`. On an existing site, add the optional `hero_slides` repeater to the `homepage` content type once, with required `caption` (string) and `image` (image) subfields. Add the existing hero photo as the first row to keep it in the rotation. Until the list is configured, the site can still display the original **Hero: Image**.
+
 ## Deploying
 
 ```bash

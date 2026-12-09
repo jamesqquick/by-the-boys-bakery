@@ -1,0 +1,181 @@
+---
+import { Image } from "emdash/ui";
+import type { Homepage } from "../../.emdash/types";
+
+interface Props {
+  photos: NonNullable<Homepage["hero_slides"]>;
+  fieldEdit?: Record<string, unknown>;
+}
+
+const { photos, fieldEdit } = Astro.props;
+const multiple = photos.length > 1;
+---
+
+<section class="lookbook" aria-label="Bakery lookbook" aria-roledescription={multiple ? "carousel" : undefined}>
+  <div class="photos" {...fieldEdit}>
+    {photos.map((photo, i) => (
+      <div class="slide" hidden={i !== 0} role="group" aria-roledescription={multiple ? "slide" : undefined} aria-label={multiple ? `${i + 1} of ${photos.length}` : undefined} data-caption={photo.caption}>
+        <Image image={photo.image} alt={photo.image.alt || photo.caption} priority={i === 0} />
+      </div>
+    ))}
+  </div>
+
+  <div class="ticket">
+    <div class="caption">
+      <div class="folio">Bakery lookbook {multiple && <span aria-hidden="true"><b data-index>01</b> / {String(photos.length).padStart(2, "0")}</span>}</div>
+      <p data-title>{photos[0].caption}</p>
+    </div>
+    {multiple && <div class="controls" hidden>
+      <button type="button" data-toggle aria-label="Pause slideshow">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12m6-12v12"/><path class="play" d="m9 6 9 6-9 6Z"/></svg>
+      </button>
+      <button type="button" data-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button type="button" data-next aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+    </div>}
+  </div>
+  <span class="sr-only" aria-live="polite" aria-atomic="true" data-announcement></span>
+</section>
+
+<script>
+  function initLookbook(book: HTMLElement) {
+    const slides = [...book.querySelectorAll<HTMLElement>(".slide")];
+    if (slides.length < 2) return;
+    const controls = book.querySelector<HTMLElement>(".controls")!;
+    const toggle = controls.querySelector<HTMLButtonElement>("[data-toggle]")!;
+    const title = book.querySelector<HTMLElement>("[data-title]")!;
+    const counter = book.querySelector<HTMLElement>("[data-index]")!;
+    const announcement = book.querySelector<HTMLElement>("[data-announcement]")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let requested = 0;
+    let playing = !reduced.matches;
+    let hovered = false;
+    let inView = false;
+    let timer: number;
+
+    function schedule() {
+      clearTimeout(timer);
+      if (playing && inView && !hovered && !document.hidden) {
+        timer = window.setTimeout(() => advance(1), 4000);
+      }
+    }
+
+    function setPlaying(value: boolean) {
+      playing = value;
+      toggle.dataset.paused = String(!playing);
+      toggle.setAttribute("aria-label", playing ? "Pause slideshow" : "Play slideshow");
+      schedule();
+    }
+
+    async function advance(direction: number, manual = false) {
+      if (manual) setPlaying(false);
+      const next = (requested + direction + slides.length) % slides.length;
+      requested = next;
+      const incoming = slides[next];
+      const img = incoming.querySelector("img");
+      if (!img) { schedule(); return; }
+      img.loading = "eager";
+      try {
+        await img.decode();
+      } catch {
+        if (requested === next) schedule();
+        return;
+      }
+      if (requested !== next) return;
+      if (!manual && (!playing || !inView || hovered || document.hidden)) {
+        requested = current;
+        return;
+      }
+      if (current !== next) {
+        for (const [i, slide] of slides.entries()) {
+          slide.hidden = i !== current && i !== next;
+          slide.setAttribute("aria-hidden", String(i !== next));
+          delete slide.dataset.enter;
+        }
+        incoming.dataset.enter = direction > 0 ? "next" : "prev";
+        current = next;
+        title.textContent = incoming.dataset.caption!;
+        counter.textContent = String(current + 1).padStart(2, "0");
+        if (manual) announcement.textContent = `${title.textContent}, photo ${current + 1} of ${slides.length}`;
+      }
+      schedule();
+    }
+
+    controls.hidden = false;
+    setPlaying(playing);
+    controls.querySelector("[data-prev]")!.addEventListener("click", () => advance(-1, true));
+    controls.querySelector("[data-next]")!.addEventListener("click", () => advance(1, true));
+    toggle.addEventListener("click", () => { hovered = false; setPlaying(!playing); });
+    controls.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      advance(event.key === "ArrowRight" ? 1 : -1, true);
+    });
+    const photos = book.querySelector<HTMLElement>(".photos")!;
+    let touch: Touch | null = null;
+    photos.addEventListener("touchstart", (event) => {
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    photos.addEventListener("touchend", (event) => {
+      if (!touch) return;
+      const dx = event.changedTouches[0].clientX - touch.clientX;
+      const dy = event.changedTouches[0].clientY - touch.clientY;
+      touch = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1, true);
+    }, { passive: true });
+    photos.addEventListener("touchcancel", () => { touch = null; });
+    book.addEventListener("focusin", (event) => {
+      if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) setPlaying(false);
+    });
+    book.addEventListener("pointerenter", (event) => { hovered = event.pointerType === "mouse"; schedule(); });
+    book.addEventListener("pointerleave", () => { hovered = false; schedule(); });
+    document.addEventListener("visibilitychange", schedule);
+    reduced.addEventListener("change", () => { if (reduced.matches) setPlaying(false); });
+    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; schedule(); }, { threshold: 0.25 }).observe(book);
+  }
+
+  document.querySelectorAll<HTMLElement>(".lookbook").forEach(initLookbook);
+</script>
+
+<style>
+  .lookbook { position: relative; isolation: isolate; min-width: 0; overflow: hidden; background: var(--color-cream); }
+  .photos, .slide { position: absolute; inset: 0; }
+  .photos { touch-action: pan-y pinch-zoom; }
+  .slide :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .slide[data-enter] { z-index: 1; }
+
+  .ticket {
+    position: absolute;
+    z-index: 2;
+    inset: auto clamp(0.75rem, 3vw, 2rem) clamp(0.75rem, 3vw, 2rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 0.65rem 0.7rem 1rem;
+    border: var(--border-width) solid var(--color-choco);
+    border-radius: var(--radius-button);
+    background: var(--color-cream);
+    color: var(--color-choco);
+  }
+  .folio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.15em 0.75em; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+  .folio span { color: var(--color-muted-brown); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .caption p { margin-top: 0.18rem; font-weight: 900; font-size: clamp(1rem, 1.8vw, 1.5rem); line-height: 1.15; }
+  .controls:not([hidden]) { display: flex; align-items: center; flex-shrink: 0; }
+  .controls button { width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: transparent; color: inherit; }
+  .controls button:last-child { background: var(--color-coral); }
+  .controls button:is(:hover, :focus-visible) { background: var(--color-choco); color: var(--color-cream); }
+  .controls svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .play, [data-paused="true"] .pause { display: none; }
+  [data-paused="true"] .play { display: block; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slide[data-enter] { animation: photo-wipe 650ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .slide[data-enter="prev"] { --start-clip: inset(0 0 0 100%); }
+    .slide[data-enter] :global(img) { animation: photo-settle 850ms ease-out; }
+  }
+  @keyframes photo-wipe { from { clip-path: var(--start-clip, inset(0 100% 0 0)); } to { clip-path: inset(0); } }
+  @keyframes photo-settle { from { transform: scale(1.045); } to { transform: scale(1); } }
+
+  @media (max-width: 767px) { .lookbook { height: clamp(300px, 85vw, 420px); } }
+</style>
